@@ -24,6 +24,9 @@ jobs:
     - name: Build hanikrnl.
       run: bash scripts/hani-ci.sh --build
 
+    - name: Verify DroidSpaces config
+      run: bash scripts/verify-droidspaces-config.sh out/.config
+
     - name: Upload kernel
       uses: actions/upload-artifact@v4
       with:

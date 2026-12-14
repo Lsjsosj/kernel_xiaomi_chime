@@ -1,0 +1,91 @@
+#!/bin/bash
+# Verify the effective DroidSpaces kernel configuration.
+set -euo pipefail
+
+config=${1:-out/.config}
+if [ ! -f "$config" ]; then
+    echo "Missing kernel config: $config" >&2
+    exit 1
+fi
+
+required=(
+    CONFIG_SYSCTL
+    CONFIG_SYSVIPC
+    CONFIG_POSIX_MQUEUE
+    CONFIG_NAMESPACES
+    CONFIG_PID_NS
+    CONFIG_UTS_NS
+    CONFIG_IPC_NS
+    CONFIG_SECCOMP
+    CONFIG_SECCOMP_FILTER
+    CONFIG_CGROUPS
+    CONFIG_CGROUP_DEVICE
+    CONFIG_CGROUP_SCHED
+    CONFIG_FAIR_GROUP_SCHED
+    CONFIG_CGROUP_FREEZER
+    CONFIG_CGROUP_NET_PRIO
+    CONFIG_MEMCG
+    CONFIG_SWAP
+    CONFIG_MEMCG_SWAP
+    CONFIG_CFS_BANDWIDTH
+    CONFIG_CGROUP_PIDS
+    CONFIG_CPUSETS
+    CONFIG_CGROUP_CPUACCT
+    CONFIG_DEVTMPFS
+    CONFIG_OVERLAY_FS
+    CONFIG_TMPFS_POSIX_ACL
+    CONFIG_TMPFS_XATTR
+    CONFIG_FW_LOADER
+    CONFIG_FW_LOADER_USER_HELPER
+    CONFIG_NET_NS
+    CONFIG_VETH
+    CONFIG_BRIDGE
+    CONFIG_NETFILTER
+    CONFIG_BRIDGE_NETFILTER
+    CONFIG_NETFILTER_ADVANCED
+    CONFIG_NF_CONNTRACK
+    CONFIG_NF_CT_NETLINK
+    CONFIG_IP_NF_IPTABLES
+    CONFIG_IP_NF_FILTER
+    CONFIG_NF_NAT
+    CONFIG_NF_TABLES
+    CONFIG_IP_NF_TARGET_MASQUERADE
+    CONFIG_NETFILTER_XT_TARGET_TCPMSS
+    CONFIG_NETFILTER_XT_MATCH_ADDRTYPE
+    CONFIG_NF_NAT_REDIRECT
+    CONFIG_IP_ADVANCED_ROUTER
+    CONFIG_IP_MULTIPLE_TABLES
+    CONFIG_NF_NAT_IPV4
+    CONFIG_IP_NF_NAT
+    CONFIG_IPV6
+    CONFIG_IPV6_MULTIPLE_TABLES
+    CONFIG_IP6_NF_IPTABLES
+    CONFIG_IP6_NF_FILTER
+    CONFIG_IP6_NF_MANGLE
+    CONFIG_IP6_NF_NAT
+    CONFIG_IP6_NF_TARGET_MASQUERADE
+    CONFIG_NF_NAT_IPV6
+    CONFIG_MACVLAN
+    CONFIG_USER_NS
+)
+
+missing=0
+for symbol in "${required[@]}"; do
+    if ! grep -qx "${symbol}=y" "$config"; then
+        echo "ERROR: required symbol is not enabled: ${symbol}" >&2
+        missing=1
+    fi
+done
+
+if grep -qx '# CONFIG_ANDROID_PARANOID_NETWORK is not set' "$config"; then
+    :
+else
+    echo "ERROR: CONFIG_ANDROID_PARANOID_NETWORK must be disabled" >&2
+    missing=1
+fi
+
+if [ "$missing" -ne 0 ]; then
+    exit 1
+fi
+
+echo "DroidSpaces configuration verified successfully."
